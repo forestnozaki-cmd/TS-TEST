@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>光波 現況測量 v1.1</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#eef1f5;color:#222;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid #cbd3dd;background:#fff;border-radius:6px;cursor:pointer;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:640px;margin:0 auto;background:#fff}
+header{padding:6px 10px 0;padding-top:max(6px,env(safe-area-inset-top))}
+.title{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:15px;color:#555}
+.title button{border:0;font-size:22px;padding:0 8px}
+.title .quick{font-size:12px;background:#0b7ad1;color:#fff;border-radius:50%;padding:4px 12px}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0}
+.btns button{height:32px;border:0;color:#fff;font-weight:700;font-size:13px}
+.proj{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px}
+.proj input{flex:1;min-width:0;border:1px solid #cbd3dd;border-radius:6px;padding:5px 8px;font-size:16px;font-weight:400}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 10px 0;border-bottom:2px solid #0b7ad1;flex:none}
+#tabs button{border-radius:6px 6px 0 0;border-bottom:0;padding:5px 10px;font-size:13px;white-space:nowrap}
+#tabs button.on{background:#0b7ad1;color:#fff;font-weight:700}
+#tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+#status{font-size:12px;padding:3px 10px;background:#f1f4f8;flex:none}
+#status.ok{background:#dff3e3}#status.warn{background:#fff4cc}#status.ng{background:#fbe0e0}
+#list{flex:1;min-height:60px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#eef2f7;font-size:11px;padding:3px}
+td{border-bottom:1px solid #e3e8ef;padding:6px 3px;text-align:right;white-space:nowrap}
+td:first-child{text-align:center;color:#666}
+td.nm{text-align:left;font-size:12px}
+tr.sel{background:#dcecfb}
+tr.ng td{color:#c22}
+.tie{display:inline-block;background:#2a9d4a;color:#fff;border-radius:4px;font-size:10px;padding:0 4px;margin-right:3px}
+#pad{flex:none;border-top:2px solid #cbd3dd;background:#e7ebf0;padding:5px 6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.fields{display:grid;grid-template-columns:1.1fr .9fr .9fr 1.7fr;gap:4px}
+.fields button{height:44px;font-size:20px;font-weight:700;position:relative;padding-top:8px}
+.fields small{position:absolute;top:1px;left:5px;font-size:10px;color:#777;font-weight:400}
+.fields button.on{border:3px solid #0b7ad1;background:#f2f9ff}
+.fields button.bad{color:#c22;background:#fdeaea}
+.row{display:flex;gap:4px;margin-top:4px}
+.row select{flex:1;min-width:0;height:36px;border:1px solid #cbd3dd;border-radius:6px;background:#fff;font-size:16px;padding:0 4px}
+.row button{height:36px;padding:0 10px;font-size:13px;white-space:nowrap}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:42px;gap:4px;margin-top:4px}
+.keys button{font-size:21px;font-weight:600}
+.keys .fn{font-size:15px;background:#d5dce5}
+.keys .cam{background:#444;color:#fff}
+.keys .next{background:#0b7ad1;color:#fff;grid-row:span 2}
+@media (max-height:700px){.keys{grid-auto-rows:36px}.fields button{height:40px}.title h1{font-size:13px}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:10px;width:100%;max-width:520px;max-height:100%;overflow:auto;padding:14px;font-size:14px;line-height:1.6}
+.box h2{font-size:15px;margin-bottom:8px}
+.box .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.box .acts button{flex:1;min-height:40px;padding:4px 8px;font-weight:700}
+.box button.pri{background:#0b7ad1;border-color:#0b7ad1;color:#fff}
+.box button.dng{background:#d33;border-color:#d33;color:#fff}
+.box select,.box input[type=text],.box input[type=number]{width:100%;height:38px;border:1px solid #cbd3dd;border-radius:6px;padding:0 6px;font-size:16px}
+.plist button{display:block;width:100%;text-align:left;padding:8px;margin-bottom:5px}
+#full{position:fixed;inset:0;background:#111;z-index:9;display:none;flex-direction:column;color:#fff}
+#full.on{display:flex}
+#full .bar{display:flex;gap:8px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));align-items:center;justify-content:center}
+#full .bar button{min-height:46px;padding:0 14px;color:#222;font-weight:700}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#stage video{width:100%;height:100%;object-fit:cover}
+#guide{position:absolute;left:4%;width:92%;top:45%;transform:translateY(-50%);aspect-ratio:2.35/1;border:3px solid #ff0;border-radius:6px;box-shadow:0 0 0 999px rgba(0,0,0,.45)}
+#hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:13px;text-shadow:0 0 4px #000;z-index:1;padding:0 10px}
+#plan{width:100%;height:100%;background:#fff;display:block}
+#crop{max-width:100%;max-height:130px;display:block;margin:0 auto 8px;border:1px solid #999}
+.dms{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:20;display:none;max-width:92%}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">
+      <button class="quick" id="bGuide">Quick Guide</button>
+      <h1>光波 現況測量 v1.1</h1>
+      <button id="bMenu" aria-label="メニュー">︙</button>
+    </div>
+    <div class="btns">
+      <button id="bSites" style="background:#d9364a">現場 📂</button>
+      <button id="bDxf" style="background:#6b747d">DXF 📐</button>
+      <button id="bShare" style="background:#27a844">SHARE 🔗</button>
+      <button id="bLoad" style="background:#0b7ad1">LOAD 📁</button>
+    </div>
+    <label class="proj">現場名:<input id="name" placeholder="Project Name"></label>
+  </header>
+  <nav id="tabs"></nav>
+  <div id="status"></div>
+  <div id="list"><table><thead><tr><th>No.</th><th>度</th><th>分</th><th>秒</th><th>距離(m)</th><th style="text-align:left">測点</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="pad">
+    <div class="fields">
+      <button data-f="d"><small>度</small><span></span></button>
+      <button data-f="m"><small>分</small><span></span></button>
+      <button data-f="s"><small>秒</small><span></span></button>
+      <button data-f="dist"><small>距離 m</small><span></span></button>
+    </div>
+    <div class="row">
+      <select id="pname" aria-label="測点名"></select>
+      <button id="bTie">共通点</button>
+      <button id="bDel">行削除</button>
+      <button id="bPlan">図を確認</button>
+    </div>
+    <div class="keys">
+      <button>7</button><button>8</button><button>9</button><button class="cam" id="bCam">📷 読取</button>
+      <button>4</button><button>5</button><button>6</button><button class="fn" data-k="bs">⌫</button>
+      <button>1</button><button>2</button><button>3</button><button class="next" data-k="next">次へ ▶</button>
+      <button class="fn" data-k="up">▲ 前点</button><button>0</button><button>.</button>
+    </div>
+  </div>
+</div>
+
+<div id="full">
+  <div id="stage"></div>
+  <div class="bar" id="fullbar"></div>
+</div>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div id="toast"></div>
+<input type="file" id="fLoad" accept=".json,.txt,application/json,text/plain" hidden>
+<input type="file" id="fPhoto" accept="image/*" capture="environment" hidden>
+
+<script src="core.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY = 'koha.v1';
+const MAX_AREA = 10;
+const NAMES = ['ｺﾝ杭','ﾌﾟﾗ杭','境界鋲','ﾌﾟﾚｰﾄ','刻印','任意点','擁壁角','BL塀角','境界石角','側溝角','道路端','ﾏﾝﾎｰﾙ','仕切弁','公共桝','量水器','電柱','標識','建物角','軒先','のり上','のり下','樹木'];
+const ACOL = ['#222','#d22','#1a8f3c','#1257c9','#b0279b','#0d8a99','#b07c00','#e0660f','#5a7d1c','#7a42c9'];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const blankPoint = no => ({no, d:'', m:'', s:'', dist:'', name:'', tie:null});
+const newProject = () => ({app:'koha', version:1, id:uid(), name:'', updated:new Date().toISOString(), areas:[{points:[blankPoint(1)]}]});
+
+let store = {current:null, projects:{}, opt:{scale:100, station:true, extraNames:[]}};
+let P, ai = 0, pi = 0, field = 'd', fresh = true, solved;
+
+/* ---------- 保存 ---------- */
+function loadStore() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.projects) store = Object.assign(store, s); }
+  catch (e) { toast('保存データを読めませんでした'); }
+  P = store.projects[store.current] || Object.values(store.projects)[0];
+  if (!P) { P = newProject(); store.projects[P.id] = P; }
+  store.current = P.id;
+}
+function save() {
+  P.updated = new Date().toISOString();
+  store.current = P.id; store.projects[P.id] = P;
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch (e) { toast('⚠ 端末に保存できません。SHAREで書き出してください', 5000); }
+}
+function openProject(p) {
+  P = p; ai = 0; pi = p.areas[0].points.length - 1; field = 'd'; fresh = true;
+  $('#name').value = p.name; save(); render();
+}
+
+/* ---------- 描画 ---------- */
+const area = () => P.areas[ai];
+const point = () => area().points[pi];
+const tieLabel = t => (t.area + 1) + '-' + t.no;
+
+function render() {
+  solved = Koha.solve(P);
+  $('#tabs').innerHTML = P.areas.map((a, i) => {
+    const s = solved.areas[i];
+    const c = i === 0 ? '#2a9d4a' : s.aligned ? (s.maxRes > 20 || s.broken ? '#e8a200' : '#2a9d4a') : '#d33';
+    return `<button data-i="${i}" class="${i === ai ? 'on' : ''}"><span class="dot" style="background:${c}"></span>エリア${i + 1}</button>`;
+  }).join('') + (P.areas.length < MAX_AREA ? '<button data-i="add">＋移動</button>' : '') +
+    (P.areas.length > 1 && ai === P.areas.length - 1 ? '<button data-i="del">−削除</button>' : '');
+
+  const s = solved.areas[ai], st = $('#status');
+  let cls = 'ok', msg;
+  if (ai === 0) msg = `基準エリア(この座標に他エリアを合わせます)　${s.points.length}点`;
+  else if (!s.aligned) { cls = 'ng'; msg = `未合成: 共通点を2点登録してください(現在 ${s.ties}点)`; }
+  else {
+    msg = `合成OK　共通点${s.ties}点　ずれ最大 ${s.maxRes.toFixed(1)}mm　${s.points.length}点`;
+    if (s.maxRes > 20) { cls = 'warn'; msg = `⚠ ずれ最大 ${s.maxRes.toFixed(0)}mm　共通点の組合せ・数値を確認`; }
+    else if (s.span < 3000) { cls = 'warn'; msg += `　⚠共通点が近い(${(s.span / 1000).toFixed(1)}m)`; }
+  }
+  if (s.broken) { cls = cls === 'ng' ? 'ng' : 'warn'; msg += `　⚠無効な共通点 ${s.broken}`; }
+  if (s.bad.length) { cls = 'ng'; msg += `　⚠入力不備 No.${s.bad.join(',')}`; }
+  st.className = cls; st.textContent = msg;
+
+  $('#rows').innerHTML = area().points.map((p, i) =>
+    `<tr data-i="${i}" class="${i === pi ? 'sel' : ''} ${Koha.pointState(p) === 'ng' && i !== pi ? 'ng' : ''}"><td>${p.no}</td><td>${esc(p.d)}</td><td>${esc(p.m)}</td><td>${esc(p.s)}</td><td>${esc(p.dist)}</td><td class="nm">${p.tie && ai ? `<span class="tie">共${tieLabel(p.tie)}</span>` : ''}${esc(p.name)}</td></tr>`).join('');
+  const tr = $('#rows tr.sel'); if (tr) tr.scrollIntoView({block:'nearest'});
+
+  const p = point();
+  document.querySelectorAll('.fields button').forEach(b => {
+    const f = b.dataset.f, v = p[f];
+    b.querySelector('span').textContent = v;
+    b.classList.toggle('on', f === field);
+    b.classList.toggle('bad', v !== '' && ((f === 'd' && +v >= 360) || ((f === 'm' || f === 's') && +v >= 60) || (f === 'dist' && !(+v > 0))));
+  });
+  const names = [...NAMES, ...store.opt.extraNames];
+  if (p.name && !names.includes(p.name)) names.push(p.name);
+  $('#pname').innerHTML = `<option value="">No.${p.no} 測点名…</option>` + names.map(n => `<option${n === p.name ? ' selected' : ''}>${esc(n)}</option>`).join('') + '<option value="__add">＋名称を追加</option>';
+  $('#bTie').disabled = ai === 0; $('#bTie').style.opacity = ai === 0 ? .4 : 1;
+  $('#bTie').textContent = p.tie && ai ? '共通 ' + tieLabel(p.tie) : '共通点';
+}
+
+/* ---------- 入力 ---------- */
+const ORDER = ['d','m','s','dist'];
+function select(i, f = 'd') { pi = i; field = f; fresh = true; render(); }
+function next() {
+  const n = ORDER.indexOf(field);
+  if (n < 3) { field = ORDER[n + 1]; fresh = true; render(); return; }
+  if (Koha.pointState(point()) === 'ng') { toast('赤い値を確認してください'); return; }
+  if (pi === area().points.length - 1) {
+    if (Koha.pointState(point()) === 'empty') { toast('値が未入力です'); return; }
+    area().points.push(blankPoint(Math.max(...area().points.map(p => p.no)) + 1));
+    save();
+  }
+  select(pi + 1);
+}
+function typeKey(k) {
+  const p = point();
+  let v = fresh ? '' : String(p[field]);
+  if (k === 'bs') v = String(p[field]).slice(0, -1);
+  else if (k === '.') { if (field !== 'dist' || v.includes('.')) return; v = (v || '0') + '.'; }
+  else {
+    const nv = v + k;
+    if (field === 'dist') { if (!/^\d{0,4}(\.\d{0,3})?$/.test(nv)) return; }
+    else if (nv.length > (field === 'd' ? 3 : 2)) return;
+    v = nv;
+  }
+  p[field] = v; fresh = false; save();
+  // 桁が確定したら次の欄へ
+  if (k !== 'bs' && ((field === 'd' && (v.length === 3 || (v.length === 2 && +v >= 36))) ||
+      ((field === 'm' || field === 's') && (v.length === 2 || +v >= 6)))) next();
+  else render();
+}
+document.querySelector('.keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.id === 'bCam') return;
+  const k = b.dataset.k;
+  if (k === 'next') next();
+  else if (k === 'up') { if (pi > 0) select(pi - 1); }
+  else typeKey(k || b.textContent);
+});
+document.querySelector('.fields').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { field = b.dataset.f; fresh = true; render(); } });
+$('#rows').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) select(+tr.dataset.i); });
+$('#name').addEventListener('input', e => { P.name = e.target.value; save(); });
+$('#pname').addEventListener('change', e => {
+  let v = e.target.value;
+  if (v === '__add') {
+    v = (prompt('追加する測点名') || '').replace(/[\r\n]/g, '').trim();
+    if (v && !NAMES.includes(v) && !store.opt.extraNames.includes(v)) store.opt.extraNames.push(v);
+    if (!v) return render();
+  }
+  point().name = v; save(); render();
+});
+
+$('#tabs').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = b.dataset.i;
+  if (i === 'add') {
+    if (!await ask('器械を移動', `エリア${P.areas.length + 1}を追加します。<br>移動先では、<b>これまでのエリアで測った点を2点以上</b>測り、「共通点」で登録してください(順番はいつでも可)。2点は離れているほど正確です。`, '追加')) return;
+    P.areas.push({points:[blankPoint(1)]}); ai = P.areas.length - 1; save(); select(0);
+  } else if (i === 'del') {
+    if (!await ask('エリア削除', `エリア${ai + 1}の入力をすべて削除します。`, '削除', true)) return;
+    P.areas.pop(); ai--; save(); select(area().points.length - 1);
+  } else { ai = +i; select(area().points.length - 1); }
+});
+
+$('#bDel').addEventListener('click', async () => {
+  const p = point();
+  const used = P.areas.some((a, i) => i > ai && a.points.some(q => q.tie && q.tie.area === ai && q.tie.no === p.no));
+  if (Koha.pointState(p) !== 'empty' || p.tie) {
+    if (!await ask('行削除', `No.${p.no} を削除します。${used ? '<br><b>この点は他エリアの共通点に使われています。</b>' : ''}`, '削除', true)) return;
+  }
+  if (used) P.areas.forEach((a, i) => i > ai && a.points.forEach(q => { if (q.tie && q.tie.area === ai && q.tie.no === p.no) q.tie = null; }));
+  if (area().points.length === 1) area().points[0] = blankPoint(1); else area().points.splice(pi, 1);
+  save(); select(Math.min(pi, area().points.length - 1));
+});
+
+$('#bTie').addEventListener('click', () => {
+  if (ai === 0) return;
+  const p = point();
+  const used = new Set(area().points.filter(q => q !== p && q.tie).map(q => q.tie.area + ':' + q.tie.no));
+  const opts = [];
+  for (let a = ai - 1; a >= 0; a--) for (const q of solved.areas[a].points) {
+    if (!solved.areas[a].aligned || used.has(a + ':' + q.no)) continue;
+    // 共通点として再測した点は、元の点だけを候補にする
+    if (q.tie) continue;
+    opts.push(`<option value="${a}:${q.no}"${p.tie && p.tie.area === a && p.tie.no === q.no ? ' selected' : ''}>${a + 1}-${q.no} ${esc(q.name)}</option>`);
+  }
+  modal(`<h2>No.${p.no} はどの点と同じですか</h2>${opts.length ? `<select id="tsel"><option value="">共通点にしない</option>${opts.join('')}</select>` : '前のエリアに使える測点がありません。'}<div class="acts"><button id="mNo">閉じる</button><button class="pri" id="mOk">決定</button></div>`);
+  $('#mNo').onclick = closeModal;
+  $('#mOk').onclick = () => {
+    const s = $('#tsel');
+    if (s) {
+      if (s.value) {
+        const [a, no] = s.value.split(':').map(Number);
+        p.tie = {area:a, no};
+        const src = P.areas[a].points.find(q => q.no === no);
+        if (src && !p.name) p.name = src.name;
+      } else p.tie = null;
+      save();
+    }
+    closeModal(); render();
+  };
+});
+
+/* ---------- モーダル ---------- */
+function modal(html) { $('#box').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal() { $('#modal').classList.remove('on'); }
+function ask(title, html, ok = 'OK', danger = false) {
+  return new Promise(res => {
+    modal(`<h2>${title}</h2><div>${html}</div><div class="acts"><button id="mNo">キャンセル</button><button class="${danger ? 'dng' : 'pri'}" id="mOk">${ok}</button></div>`);
+    $('#mNo').onclick = () => { closeModal(); res(false); };
+    $('#mOk').onclick = () => { closeModal(); res(true); };
+  });
+}
+let toastTimer;
+function toast(msg, ms = 2500) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', ms); }
+
+/* ---------- 現場一覧 ---------- */
+$('#bSites').addEventListener('click', () => {
+  const list = Object.values(store.projects).sort((a, b) => b.updated.localeCompare(a.updated));
+  modal(`<h2>現場一覧(この端末に保存)</h2><div class="plist">${list.map(p => `<button data-id="${esc(p.id)}" class="${p.id === P.id ? 'pri' : ''}">${esc(p.name || '(名称未入力)')}<br><small>${new Date(p.updated).toLocaleString('ja-JP')}　エリア${p.areas.length}</small></button>`).join('')}</div>
+  <div class="acts"><button class="dng" id="mDel">表示中を削除</button><button id="mNew" class="pri">新しい現場</button><button id="mNo">閉じる</button></div>`);
+  $('#box .plist').onclick = e => { const b = e.target.closest('button'); if (b) { closeModal(); openProject(store.projects[b.dataset.id]); } };
+  $('#mNew').onclick = () => { closeModal(); openProject(newProject()); };
+  $('#mNo').onclick = closeModal;
+  $('#mDel').onclick = async () => {
+    if (!await ask('削除確認', `「${esc(P.name || '(名称未入力)')}」を削除します。`, '削除', true)) return;
+    if (!await ask('最終確認', '元に戻せません。本当に削除しますか?', '完全に削除', true)) return;
+    delete store.projects[P.id];
+    openProject(Object.values(store.projects)[0] || newProject());
+  };
+});
+
+/* ---------- 共有・読込 ---------- */
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
+const fileBase = () => (P.name || '光波').replace(/[\\/:*?"<>|]/g, '_') + '_' + stamp();
+function download(data, name, type) {
+  const url = URL.createObjectURL(new Blob([data], {type}));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+// 共有シート。端末がファイル形式を受け付けなければ false
+async function shareFile(data, name, type) {
+  const file = new File([data], name, {type});
+  if (!navigator.canShare || !navigator.canShare({files:[file]})) return false;
+  try { await navigator.share({files:[file], title:name}); return true; }
+  catch (e) { return e.name === 'AbortError'; }
+}
+function output(data, name, type, alt) {
+  modal(`<h2>${esc(name)}</h2><div class="acts"><button class="pri" id="mSh">共有(送る)</button><button id="mDl">端末に保存</button><button id="mNo">閉じる</button></div>`);
+  $('#mNo').onclick = closeModal;
+  $('#mDl').onclick = () => { download(data, name, type); closeModal(); toast('ダウンロードに保存しました'); };
+  $('#mSh').onclick = async () => {
+    let ok = await shareFile(data, name, type);
+    // Androidは .json の共有不可のため .txt を付けて送る(そのままLOADできる)
+    if (!ok && alt) ok = await shareFile(data, name + '.txt', 'text/plain');
+    if (!ok) { download(data, name, type); toast('この端末では直接共有できないため保存しました。ファイルを添付して送ってください', 5000); }
+    closeModal();
+  };
+}
+$('#bShare').addEventListener('click', () => output(JSON.stringify(P, null, 1), fileBase() + '.json', 'application/json', true));
+
+function validProject(o) {
+  const val = v => v === '' || (typeof v === 'string' && /^\d{0,4}(\.\d*)?$/.test(v));
+  return o && o.app === 'koha' && typeof o.id === 'string' && typeof o.name === 'string' && Array.isArray(o.areas) && o.areas.length >= 1 && o.areas.length <= MAX_AREA &&
+    o.areas.every(a => a && Array.isArray(a.points) && a.points.length && a.points.every(p => Number.isInteger(p.no) && ['d','m','s','dist'].every(k => val(p[k])) && typeof p.name === 'string' && (p.tie === null || (Number.isInteger(p.tie.area) && Number.isInteger(p.tie.no)))));
+}
+$('#bLoad').addEventListener('click', () => $('#fLoad').click());
+$('#fLoad').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let o;
+  try { o = JSON.parse(await f.text()); } catch (err) { o = null; }
+  if (!validProject(o)) return toast('光波測量のJSONファイルではありません');
+  if (store.projects[o.id] && !await ask('同じ現場があります', `端末内の「${esc(store.projects[o.id].name)}」を読込んだ内容で上書きしますか?<br>(キャンセルすると別の現場として追加)`, '上書き')) o.id = uid();
+  openProject(o); toast('読み込みました');
+});
+
+/* ---------- DXF ---------- */
+$('#bDxf').addEventListener('click', () => {
+  const o = store.opt;
+  const s = Koha.solve(P);
+  if (!s.areas.some(a => a.points.length)) return toast('出力する点がありません');
+  const warn = [];
+  s.areas.forEach((a, i) => {
+    if (!a.aligned && a.points.length) warn.push(`エリア${i + 1}: 未合成(AREA${i + 1}_NG レイヤに位置合わせなしで出力)`);
+    else if (a.maxRes > 20) warn.push(`エリア${i + 1}: ずれ ${a.maxRes.toFixed(0)}mm`);
+    if (a.bad.length) warn.push(`エリア${i + 1}: No.${a.bad.join(',')} は入力不備のため出力しません`);
+  });
+  modal(`<h2>DXF出力</h2>${warn.length ? `<div style="background:#fff4cc;padding:8px;border-radius:6px">⚠ ${warn.join('<br>⚠ ')}</div>` : ''}
+  図面の縮尺(文字の大きさ)<select id="sc">${[50,100,200,250,300,500].map(v => `<option value="${v}"${v === o.scale ? ' selected' : ''}>1/${v}</option>`).join('')}</select>
+  <label><input type="checkbox" id="stn"${o.station ? ' checked' : ''}> 器械点(基点)も出力する</label>
+  <div class="acts"><button id="mNo">閉じる</button><button class="pri" id="mOk">作成</button></div>`);
+  $('#mNo').onclick = closeModal;
+  $('#mOk').onclick = () => {
+    o.scale = +$('#sc').value; o.station = $('#stn').checked; save();
+    output(Koha.sjis(Koha.dxf(P, o)), fileBase() + '.dxf', 'application/dxf');
+  };
+});
+
+/* ---------- 平面図の確認 ---------- */
+function openFull(stage, bar) { $('#stage').innerHTML = stage; $('#fullbar').innerHTML = bar; $('#full').classList.add('on'); }
+function closeFull() { stopCam(); $('#full').classList.remove('on'); $('#stage').innerHTML = ''; }
+$('#bPlan').addEventListener('click', () => {
+  openFull('<canvas id="plan"></canvas>', '<button id="zo">−</button><button id="zi">＋</button><button id="zf">全体</button><button id="zc">閉じる</button>');
+  const cv = $('#plan'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'), s = Koha.solve(P);
+  const all = s.areas.flatMap(a => [a.station, ...a.points]);
+  let k, ox, oy;
+  function reset() {
+    const xs = all.map(p => p.x), ys = all.map(p => p.y);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    k = Math.min((W - 90) / Math.max(x1 - x0, 1000), (H - 80) / Math.max(y1 - y0, 1000));
+    ox = W / 2 - (x0 + x1) / 2 * k; oy = H / 2 + (y0 + y1) / 2 * k;
+  }
+  function draw() {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
+    s.areas.forEach((a, i) => {
+      g.strokeStyle = g.fillStyle = ACOL[i];
+      const X = p => ox + p.x * k, Y = p => oy - p.y * k;
+      if (a.points.length) { // 器械点
+        g.beginPath(); g.moveTo(X(a.station) - 7, Y(a.station)); g.lineTo(X(a.station) + 7, Y(a.station)); g.moveTo(X(a.station), Y(a.station) - 7); g.lineTo(X(a.station), Y(a.station) + 7); g.stroke();
+        g.fillText('器' + (i + 1) + (a.aligned ? '' : '(未合成)'), X(a.station) + 6, Y(a.station) + 13);
+      }
+      for (const p of a.points) {
+        g.beginPath(); g.arc(X(p), Y(p), p.tie ? 6 : 3, 0, 7); p.tie ? g.stroke() : g.fill();
+        if (!p.tie) g.fillText(`${i + 1}-${p.no}${p.name}`, X(p) + 5, Y(p) - 4);
+      }
+    });
+    // 縮尺バー
+    const step = [1,2,5,10,20,50,100].find(m => m * 1000 * k > 50) || 200;
+    g.fillStyle = g.strokeStyle = '#000'; g.fillRect(12, H - 16, step * 1000 * k, 3); g.fillText(step + 'm', 12, H - 22);
+  }
+  const zoom = r => { ox = W / 2 + (ox - W / 2) * r; oy = H / 2 + (oy - H / 2) * r; k *= r; draw(); };
+  $('#zi').onclick = () => zoom(1.5); $('#zo').onclick = () => zoom(1 / 1.5); $('#zf').onclick = () => { reset(); draw(); }; $('#zc').onclick = closeFull;
+  let last = null;
+  cv.onpointerdown = e => { last = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (!last) return; ox += e.clientX - last[0]; oy += e.clientY - last[1]; last = [e.clientX, e.clientY]; draw(); };
+  cv.onpointerup = cv.onpointercancel = () => last = null;
+  reset(); draw();
+});
+
+/* ---------- カメラ読み取り ---------- */
+let stream = null, camOpen = 0, reader = null, busy = false;
+function stopCam() { camOpen++; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+// 解析は画面が固まらないように別スレッドで実行
+function readLcd(gray, w, h) {
+  return new Promise((ok, ng) => {
+    if (!reader) reader = new Worker('lcd-worker.js');
+    reader.onmessage = e => ok(e.data);
+    reader.onerror = e => { reader.terminate(); reader = null; ng(e); };
+    reader.postMessage({gray, w, h}, [gray.buffer]);
+  });
+}
+// 切り抜いて幅 Lcd.WIDTH にそろえる
+function cut(source, sx, sy, sw, sh) {
+  const c = document.createElement('canvas');
+  c.width = 1120; c.height = Math.max(1, Math.round(1120 * sh / sw));
+  c.getContext('2d').drawImage(source, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+function redChannel(c) {
+  const s = document.createElement('canvas'); s.width = 560; s.height = Math.round(c.height / 2);
+  const g = s.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, s.width, s.height);
+  const d = g.getImageData(0, 0, s.width, s.height).data, gray = new Float32Array(s.width * s.height);
+  for (let i = 0; i < gray.length; i++) gray[i] = d[i * 4];
+  return {gray, w:s.width, h:s.height};
+}
+$('#bCam').addEventListener('click', async () => {
+  if (busy) return;
+  openFull('<video playsinline muted autoplay></video><div id="hint">黄色の枠に<b>液晶画面全体</b>を合わせて撮影<br>正面から、反射が入らない角度で</div><div id="guide"></div>',
+    '<button id="cClose">閉じる</button><button id="cShot" style="background:#fc0;min-width:130px">撮影</button><button id="cFile">写真から</button>');
+  const my = ++camOpen;
+  $('#cClose').onclick = closeFull;
+  $('#cFile').onclick = () => $('#fPhoto').click();
+  $('#cShot').onclick = async () => {
+    const v = $('#stage video'); if (!v || !v.videoWidth) return toast('カメラの準備中です。使えない場合は「写真から」');
+    // object-fit:cover の表示位置から元映像の切り出し位置を求める
+    const r = v.getBoundingClientRect(), b = $('#guide').getBoundingClientRect();
+    const k = Math.max(r.width / v.videoWidth, r.height / v.videoHeight);
+    const dx = (r.width - v.videoWidth * k) / 2, dy = (r.height - v.videoHeight * k) / 2;
+    const rect = [(b.left - r.left - dx) / k, (b.top - r.top - dy) / k, b.width / k, b.height / k];
+    // 手ぶれ・ちらつき対策で3コマ撮る
+    $('#cShot').disabled = true;
+    const frames = [];
+    for (let i = 0; i < 3; i++) { frames.push(cut(v, ...rect)); await new Promise(t => setTimeout(t, 150)); }
+    if (my === camOpen) recognize(frames);
+  };
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment', width:{ideal:1920}, height:{ideal:1080}}, audio:false});
+    if (my !== camOpen) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; $('#stage video').srcObject = s;
+  } catch (e) { toast('カメラを起動できません。「写真から」を使ってください', 4000); }
+});
+$('#fPhoto').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); cropPhoto(img); };
+  img.onerror = () => toast('画像を開けません');
+  img.src = url;
+});
+// 撮った写真は指で範囲をなぞって指定
+function cropPhoto(img) {
+  stopCam();
+  openFull('<canvas id="plan"></canvas>', '<button id="cClose">閉じる</button>');
+  $('#cClose').onclick = closeFull;
+  const cv = $('#plan'), W = cv.clientWidth, H = cv.clientHeight; cv.width = W; cv.height = H;
+  const k = Math.min(W / img.width, H / img.height), ox = (W - img.width * k) / 2, oy = (H - img.height * k) / 2;
+  const g = cv.getContext('2d');
+  const draw = rect => { g.fillStyle = '#111'; g.fillRect(0, 0, W, H); g.drawImage(img, ox, oy, img.width * k, img.height * k); g.fillStyle = '#ff0'; g.font = '14px sans-serif'; g.fillText('液晶画面を指でなぞって囲んでください', 10, 18); if (rect) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(...rect); } };
+  draw();
+  let a = null;
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onpointerdown = e => { a = at(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (a) { const b = at(e); draw([a[0], a[1], b[0] - a[0], b[1] - a[1]]); } };
+  cv.onpointerup = e => {
+    if (!a) return; const b = at(e);
+    const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]); a = null;
+    if (w > 30 && h > 12) recognize([cut(img, (x - ox) / k, (y - oy) / k, w / k, h / k)]);
+  };
+}
+async function recognize(frames) {
+  closeFull();
+  modal('<h2>読み取り中…</h2><div class="acts"><button id="mNo">中止</button></div>');
+  let cancel = false; $('#mNo').onclick = () => { cancel = true; closeModal(); };
+  const results = [];
+  busy = true;
+  try {
+    for (const c of frames) {
+      const f = redChannel(c);
+      results.push(await readLcd(f.gray, f.w, f.h));
+      if (cancel) break;
+      // 2コマ一致したら終了
+      const keys = results.filter(x => x.angle && x.dist).map(x => `${x.angle.d}/${x.angle.m}/${x.angle.s}/${x.dist}`);
+      if (keys.length !== new Set(keys).size) break;
+    }
+  } catch (e) { if (!cancel) toast('読取処理を起動できませんでした', 4000); }
+  busy = false;
+  if (!cancel) confirmReading(frames[0], results);
+}
+function vote(list, key) {
+  const n = {}; let best = null;
+  for (const v of list) { const k = key(v); n[k] = (n[k] || 0) + 1; if (!best || n[k] > n[key(best)]) best = v; }
+  return {value:best, agree:best ? n[key(best)] : 0};
+}
+function confirmReading(img, results) {
+  const a = vote(results.map(r => r.angle).filter(Boolean), v => `${v.d}/${v.m}/${v.s}`);
+  const l = vote(results.map(r => r.dist).filter(Boolean), v => v);
+  const v = a.value || {d:'', m:'', s:''};
+  // コマ間で値が食い違う場合は注意を出す
+  const differs = new Set(results.map(r => r.angle && `${r.angle.d}/${r.angle.m}/${r.angle.s}`).filter(Boolean)).size > 1 || new Set(results.map(r => r.dist).filter(Boolean)).size > 1;
+  const slope = results.some(r => r.mode === 'S' || r.mode === 'V');
+  const unsure = differs || (a.value && !v.sure) || (l.value && !results.some(r => r.dist === l.value && r.distSure));
+  const note = (slope ? '<b style="color:#c22">距離がHD(水平距離)表示ではありません。S·H·Vボタンで切り替えてください。</b><br>' : '') + (!a.value ? '<b style="color:#c22">角度を読めませんでした。撮り直すか手入力してください。</b>' :
+    unsure ? '<b style="color:#c70">⚠ 読取が不安定です。画像と数字を見比べてください。</b>' : '画像と数字を見比べて確定してください。');
+  const p = point();
+  modal(`<h2>No.${p.no} 読取結果</h2><img id="crop" alt="撮影範囲"><div>${note}</div>
+    <div class="dms"><label>度<input type="number" id="rd" inputmode="numeric" value="${v.d}"></label><label>分<input type="number" id="rm" inputmode="numeric" value="${v.m}"></label><label>秒<input type="number" id="rs" inputmode="numeric" value="${v.s}"></label></div>
+    <label>距離 m(空欄なら変更しません)<input type="number" id="rl" inputmode="decimal" step="0.001" value="${l.value || ''}"></label>
+    <div class="acts"><button id="mNo">閉じる</button><button id="mRe">撮り直す</button><button class="pri" id="mOk">確定</button></div>`);
+  $('#crop').src = img.toDataURL('image/jpeg', .85);
+  $('#mNo').onclick = closeModal;
+  $('#mRe').onclick = () => { closeModal(); $('#bCam').click(); };
+  $('#mOk').onclick = () => {
+    const d = $('#rd').value, m = $('#rm').value, s = $('#rs').value, dist = $('#rl').value;
+    const int = (x, max) => /^\d{1,3}$/.test(x) && +x < max;
+    if (!(int(d, 360) && int(m, 60) && int(s, 60))) return toast('度分秒を確認してください');
+    if (dist && !/^\d{1,4}(\.\d{1,3})?$/.test(dist)) return toast('距離は小数3桁までで入力してください');
+    p.d = String(+d); p.m = m.padStart(2, '0'); p.s = s.padStart(2, '0'); if (dist) p.dist = dist;
+    field = 'dist'; fresh = true; save(); closeModal(); render();
+  };
+}
+
+/* ---------- メニュー・ガイド ---------- */
+$('#bGuide').addEventListener('click', () => {
+  modal(`<h2>Quick Guide</h2><ol style="padding-left:1.3em">
+  <li>エリア1: 任意の基点に器械を据え、各点の角度(時計回り)と距離を入力</li>
+  <li>📷読取: 液晶画面全体を枠に合わせて撮影 → 角度(HA)と水平距離(HD)を確認して確定</li>
+  <li>移動したら「＋移動」。前のエリアの点を2点以上測り、その行で「共通点」を登録</li>
+  <li>緑=合成OK。「ずれ」は2回の測定の食い違い(mm)</li>
+  <li>「図を確認」で形をチェック → 「DXF」で出力</li>
+  <li>SHAREでJSONを送付、受け取った側はLOAD</li></ol>
+  <p>入力は自動でこの端末に保存されます。ブラウザの履歴・サイトデータ削除で消えるため、現場の終わりにSHAREで控えを残してください。</p>
+  <div class="acts"><button class="pri" id="mNo">閉じる</button></div>`);
+  $('#mNo').onclick = closeModal;
+});
+$('#bMenu').addEventListener('click', () => {
+  modal(`<h2>ホーム画面に追加</h2><p><b>iPhone</b>: Safariの共有ボタン →「ホーム画面に追加」<br><b>Android</b>: Chromeの︙ →「ホーム画面に追加」</p><p>通信できる場所で一度開いておくと、圏外でも使えます。</p><div class="acts"><button class="pri" id="mNo">閉じる</button></div>`);
+  $('#mNo').onclick = closeModal;
+});
+
+loadStore();
+pi = P.areas[0].points.length - 1;
+$('#name').value = P.name;
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+</script>
+</body>
+</html>
